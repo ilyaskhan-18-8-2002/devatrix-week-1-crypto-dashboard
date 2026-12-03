@@ -1,22 +1,26 @@
 
 export default function Header() {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900 px-6 py-4 text-white">
+    <header className="flex flex-col gap-4 border-b border-slate-800 bg-slate-900 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
 
+      {/* Page title */}
       <div>
-        <h2 className="text-xl font-semibold">
+        <h2 className="text-xl font-semibold text-white">
           Market Dashboard
         </h2>
+
         <p className="text-sm text-slate-400">
           Welcome to CoinPulse PK
         </p>
       </div>
 
-      <div className="flex items-center gap-3">
+      {/* Header controls */}
+      <div className="flex w-full flex-wrap gap-2 lg:w-auto">
+
         <input
           type="text"
           placeholder="Search cryptocurrency..."
-          className="w-64 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm outline-none focus:border-cyan-400"
+          className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white outline-none placeholder:text-slate-400 focus:border-cyan-400 sm:min-w-56"
         />
 
         <button
@@ -28,10 +32,11 @@ export default function Header() {
 
         <button
           type="button"
-          className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+          className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-white hover:bg-slate-800"
         >
           Light Mode
         </button>
+
       </div>
 
     </header>

@@ -1,10 +1,18 @@
 
+const navigationItems = [
+  { label: "Overview", href: "#overview", icon: "◈" },
+  { label: "Markets", href: "#markets", icon: "₿" },
+  { label: "Charts", href: "#charts", icon: "▥" },
+  { label: "Watchlist", href: "#watchlist", icon: "☆" },
+  { label: "Portfolio", href: "#portfolio", icon: "◷" },
+];
+
 export default function Sidebar() {
   return (
-    <aside className="w-full shrink-0 bg-slate-950 p-5 text-white md:min-h-screen md:w-64">
+    <aside className="w-full shrink-0 bg-slate-950 p-4 text-white md:sticky md:top-0 md:h-screen md:w-64 md:p-5">
 
       {/* Brand */}
-      <div className="mb-8">
+      <div className="mb-5 md:mb-10">
         <h1 className="text-2xl font-bold text-cyan-400">
           CoinPulse PK
         </h1>
@@ -16,47 +24,29 @@ export default function Sidebar() {
 
       {/* Navigation */}
       <nav>
-        <p className="mb-3 text-xs uppercase text-slate-500">
+        <p className="mb-3 hidden text-xs uppercase tracking-wider text-slate-500 md:block">
           Main Menu
         </p>
 
-        <ul className="grid grid-cols-2 gap-2 md:grid-cols-1 md:gap-3">
+        <ul className="flex gap-2 overflow-x-auto pb-2 md:flex-col md:overflow-visible">
 
-          <li>
-            <a href="#overview" className="block rounded-lg bg-cyan-500/10 p-3 text-cyan-400 hover:bg-cyan-500/20">
-              ◈ Overview
-            </a>
-          </li>
-
-          <li>
-            <a href="#markets" className="block rounded-lg p-3 text-slate-300 hover:bg-slate-800">
-              ₿ Markets
-            </a>
-          </li>
-
-          <li>
-            <a href="#charts" className="block rounded-lg p-3 text-slate-300 hover:bg-slate-800">
-              ▥ Charts
-            </a>
-          </li>
-
-          <li>
-            <a href="#watchlist" className="block rounded-lg p-3 text-slate-300 hover:bg-slate-800">
-              ☆ Watchlist
-            </a>
-          </li>
-
-          <li>
-            <a href="#portfolio" className="block rounded-lg p-3 text-slate-300 hover:bg-slate-800">
-              ◷ Portfolio
-            </a>
-          </li>
+          {navigationItems.map((item) => (
+            <li key={item.href} className="shrink-0">
+              <a
+                href={item.href}
+                className="block rounded-lg px-4 py-3 text-sm text-slate-300 transition-colors hover:bg-cyan-500/10 hover:text-cyan-400"
+              >
+                <span className="mr-2">{item.icon}</span>
+                {item.label}
+              </a>
+            </li>
+          ))}
 
         </ul>
       </nav>
 
-      {/* Footer information */}
-      <div className="mt-8 border-t border-slate-800 pt-5 md:mt-16">
+      {/* Project information */}
+      <div className="mt-8 hidden border-t border-slate-800 pt-5 md:block">
         <p className="text-xs text-slate-500">
           Week 1 Project
         </p>

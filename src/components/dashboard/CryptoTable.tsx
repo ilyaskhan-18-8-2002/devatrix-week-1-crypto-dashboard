@@ -1,9 +1,9 @@
 
 export default function CryptoTable() {
   return (
-    <section
+   <section
   id="markets"
-  className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900"
+  className="scroll-mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900"
 >
 
       <div className="border-b border-slate-800 p-5">

@@ -1,9 +1,9 @@
 
 export default function MarketChart() {
   return (
-   <section
+ <section
   id="charts"
-  className="rounded-xl border border-slate-800 bg-slate-900 p-5"
+  className="scroll-mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5"
 >
 
       <div className="flex flex-wrap items-center justify-between gap-3">
