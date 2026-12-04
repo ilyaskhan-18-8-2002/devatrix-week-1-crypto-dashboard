@@ -12,57 +12,113 @@ interface CryptoCoin {
   market_cap_rank: number;
 }
 
-export async function GET() {
-  try {
-    // Read the API key from our environment file
-    const apiKey = process.env.COINGECKO_API_KEY;
+interface CoinPaprikaCoin {
+  id: string;
+  name: string;
+  symbol: string;
+  rank: number;
+  quotes: {
+    USD: {
+      price: number;
+      market_cap: number;
+      percent_change_24h: number | null;
+    };
+  };
+}
 
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: "CoinGecko API key is missing." },
-        { status: 500 }
-      );
-    }
-
-    // CoinGecko market API URL
-    const url =
-      "https://api.coingecko.com/api/v3/coins/markets" +
-      "?vs_currency=usd" +
-      "&order=market_cap_desc" +
-      "&per_page=10" +
-      "&page=1" +
-      "&sparkline=false" +
-      "&price_change_percentage=24h";
-
-    // Send request to CoinGecko
-    const response = await fetch(url, {
-      headers: {
-        "x-cg-demo-api-key": apiKey,
-      },
+async function getCoinPaprikaData(): Promise<CryptoCoin[]> {
+  const response = await fetch(
+    "https://api.coinpaprika.com/v1/tickers?quotes=USD&limit=10",
+    {
       next: {
         revalidate: 60,
       },
-    });
-
-    if (!response.ok) {
-      return NextResponse.json(
-        {
-          error: "Unable to fetch cryptocurrency data.",
-          status: response.status,
-        },
-        { status: response.status }
-      );
     }
+  );
 
-    const data: CryptoCoin[] = await response.json();
+  if (!response.ok) {
+    throw new Error(`CoinPaprika error: ${response.status}`);
+  }
 
-    return NextResponse.json(data);
+  const data: CoinPaprikaCoin[] = await response.json();
+
+  return data.map((coin) => ({
+    id: coin.id,
+    name: coin.name,
+    symbol: coin.symbol.toLowerCase(),
+    image: `https://static.coinpaprika.com/coin/${coin.id}/logo.png`,
+    current_price: coin.quotes.USD.price,
+    market_cap: coin.quotes.USD.market_cap,
+    price_change_percentage_24h:
+      coin.quotes.USD.percent_change_24h,
+    market_cap_rank: coin.rank,
+  }));
+}
+
+export async function GET() {
+  // First, try CoinGecko (primary API).
+  try {
+    const apiKey = process.env.COINGECKO_API_KEY;
+
+    if (apiKey) {
+      const url =
+        "https://api.coingecko.com/api/v3/coins/markets" +
+        "?vs_currency=usd" +
+        "&order=market_cap_desc" +
+        "&per_page=10" +
+        "&page=1" +
+        "&sparkline=false" +
+        "&price_change_percentage=24h";
+
+      const response = await fetch(url, {
+        headers: {
+          "x-cg-demo-api-key": apiKey,
+        },
+        next: {
+          revalidate: 60,
+        },
+      });
+
+      if (response.ok) {
+        const data: CryptoCoin[] = await response.json();
+
+        console.log("Crypto data source: CoinGecko");
+return NextResponse.json(data, {
+  headers: {
+    "X-Data-Source": "CoinGecko",
+  },
+});
+      }
+
+      console.warn(
+        `CoinGecko failed with status ${response.status}. Trying CoinPaprika...`
+      );
+    } else {
+      console.warn("CoinGecko API key missing. Trying CoinPaprika...");
+    }
   } catch (error) {
-    console.error("Crypto API Error:", error);
+    console.error("CoinGecko request failed:", error);
+  }
+
+  // If CoinGecko fails, try CoinPaprika (backup API).
+  try {
+    const data = await getCoinPaprikaData();
+
+    console.log("Crypto data source: CoinPaprika");
+
+    return NextResponse.json(data, {
+  headers: {
+    "X-Data-Source": "CoinPaprika",
+  },
+});
+  } catch (error) {
+    console.error("Both crypto APIs failed:", error);
 
     return NextResponse.json(
-      { error: "Something went wrong while fetching market data." },
-      { status: 500 }
+      {
+        error: "Both CoinGecko and CoinPaprika APIs are unavailable.",
+      },
+      { status: 503 }
     );
   }
 }
