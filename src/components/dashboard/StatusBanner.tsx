@@ -1,172 +1,73 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-type ConnectionStatus =
-  | "loading"
-  | "live"
-  | "backup"
-  | "offline";
+type DataStatus = "loading" | "CoinGecko" | "CoinPaprika" | "offline";
 
 export default function StatusBanner() {
-  const [status, setStatus] =
-    useState<ConnectionStatus>("loading");
+  const [status, setStatus] = useState<DataStatus>("loading");
 
-  const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    async function checkMarketConnection() {
+      try {
+        const response = await fetch("/api/crypto");
 
-  // Check market API connection
-  const checkConnection = useCallback(async () => {
-    setChecking(true);
+        if (!response.ok) {
+          throw new Error("Market API unavailable");
+        }
 
-    try {
-      if (!navigator.onLine) {
-        setStatus("offline");
-        return;
-      }
+        const source = response.headers.get("X-Data-Source");
 
-      const response = await fetch("/api/crypto", {
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        throw new Error("Market API unavailable");
-      }
-
-      const source = response.headers.get("X-Data-Source");
-
-      if (source === "CoinGecko") {
-        setStatus("live");
-      } else if (source === "CoinPaprika") {
-        setStatus("backup");
-      } else {
+        if (source === "CoinGecko" || source === "CoinPaprika") {
+          setStatus(source);
+        } else {
+          setStatus("offline");
+        }
+      } catch (error) {
+        console.error("Market status error:", error);
         setStatus("offline");
       }
-    } catch (error) {
-      console.error("Connection Status Error:", error);
-      setStatus("offline");
-    } finally {
-      setChecking(false);
     }
+
+    checkMarketConnection();
   }, []);
 
-  // Check connection automatically
-  useEffect(() => {
-    checkConnection();
-
-    // Check again when internet becomes available
-    const handleOnline = () => {
-      checkConnection();
-    };
-
-    // Show offline status when internet disconnects
-    const handleOffline = () => {
-      setStatus("offline");
-    };
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
-    // Automatically check every 60 seconds
-    const interval = setInterval(() => {
-      checkConnection();
-    }, 60000);
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-      clearInterval(interval);
-    };
-  }, [checkConnection]);
-
-  // Status information
-  const statusDetails = {
-    loading: {
-      title: "Checking market connection",
-      message: "Connecting to cryptocurrency market APIs...",
-      color: "amber",
-      icon: "...",
-    },
-    live: {
-      title: "Market data connected",
-      message: "Live cryptocurrency data is provided by CoinGecko.",
-      color: "green",
-      icon: "✓",
-    },
-    backup: {
-      title: "Backup market connection",
-      message: "CoinGecko is unavailable. Using CoinPaprika backup data.",
-      color: "yellow",
-      icon: "!",
-    },
-    offline: {
-      title: "Market connection unavailable",
-      message: "Check your internet connection or retry the market API.",
-      color: "red",
-      icon: "!",
-    },
+  const bannerStyles = {
+    loading: "border-slate-700 bg-slate-800/50 text-slate-300",
+    CoinGecko: "border-green-800 bg-green-900/20 text-green-400",
+    CoinPaprika: "border-yellow-800 bg-yellow-900/20 text-yellow-400",
+    offline: "border-red-800 bg-red-900/20 text-red-400",
   };
 
-  const current = statusDetails[status];
-
-  const colorClasses = {
-    amber: {
-      border: "border-amber-500/30",
-      background: "bg-amber-500/10",
-      icon: "text-amber-400",
-      title: "text-amber-300",
-    },
-    green: {
-      border: "border-green-500/30",
-      background: "bg-green-500/10",
-      icon: "text-green-400",
-      title: "text-green-300",
-    },
-    yellow: {
-      border: "border-yellow-500/30",
-      background: "bg-yellow-500/10",
-      icon: "text-yellow-400",
-      title: "text-yellow-300",
-    },
-    red: {
-      border: "border-red-500/30",
-      background: "bg-red-500/10",
-      icon: "text-red-400",
-      title: "text-red-300",
-    },
+  const messages = {
+    loading: "Checking market API connection...",
+    CoinGecko: "LIVE DATA — Market data provided by CoinGecko.",
+    CoinPaprika: "BACKUP DATA — CoinGecko is unavailable. Using CoinPaprika.",
+    offline: "OFFLINE — Market data is currently unavailable.",
   };
-
-  const colors =
-    colorClasses[current.color as keyof typeof colorClasses];
 
   return (
     <div
-      className={`flex flex-wrap items-start justify-between gap-4 rounded-lg border p-4 ${colors.border} ${colors.background}`}
+      className={`flex items-start gap-3 rounded-lg border p-4 ${bannerStyles[status]}`}
     >
-      <div className="flex items-start gap-3">
-        <span className={`text-xl font-bold ${colors.icon}`}>
-          {current.icon}
-        </span>
+      <span className="text-xl font-bold">
+        {status === "offline" ? "!" : status === "loading" ? "…" : "✓"}
+      </span>
 
-        <div>
-          <h3 className={`font-semibold ${colors.title}`}>
-            {current.title}
-          </h3>
+      <div>
+        <h3 className="font-semibold">
+          {status === "loading"
+            ? "Market data connection"
+            : status === "offline"
+              ? "Connection problem"
+              : "Market connection active"}
+        </h3>
 
-          <p className="mt-1 text-sm text-slate-400">
-            {current.message}
-          </p>
-        </div>
+        <p className="mt-1 text-sm">
+          {messages[status]}
+        </p>
       </div>
-
-      <button
-        type="button"
-        onClick={checkConnection}
-        disabled={checking}
-        className="rounded-lg border border-slate-600 bg-slate-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {checking ? "Checking..." : "Retry Connection"}
-      </button>
     </div>
   );
 }
